@@ -1,0 +1,59 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Sprite test</title>
+<style>body{margin:0;background:#2b2b3a;color:#ddd;font:12px sans-serif}canvas{display:block}</style></head>
+<body><canvas id="c" width="1700" height="1000"></canvas>
+<script src="manifest.js"></script>
+<script>
+// Test page: draws every sprite (static grid) + the reassembled cut-out rigs with head tilt / bob.
+const M = G.SPRITE_MANIFEST, ROOT = '../../';
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const imgs = {}; let loaded = 0; const keys = Object.keys(M);
+keys.forEach(k => { const i = new Image(); i.onload = () => { loaded++; }; i.src = ROOT + M[k].src; imgs[k] = i; });
+const RIGS = keys.filter(k => M[k].parts);
+function drawRig(key, x, y, t, scale, mode) {
+  // x,y = world position of the feet anchor
+  const m = M[key], parts = Object.values(m.parts).sort((a, b) => a.z - b.z);
+  const bob = Math.sin(t * 2.2) * 2 * (mode ? 1 : 0), tilt = Math.sin(t * 1.6) * 0.09 * (mode ? 1 : 0);
+  for (const p of parts) {
+    ctx.save();
+    ctx.translate(x + p.ax * scale, y + p.ay * scale + bob * scale);
+    // pivot in part space
+    ctx.translate(p.pivotX * scale, p.pivotY * scale);
+    if (p.key.endsWith('_head')) ctx.rotate(tilt);
+    else if (p.key.endsWith('_wings')) ctx.rotate(Math.sin(t * 5) * 0.06 * (mode ? 1 : 0));
+    else if (p.key.endsWith('_torso')) ctx.rotate(-tilt * 0.3);
+    ctx.drawImage(imgs[p.key], -p.pivotX * scale, -p.pivotY * scale, p.w * scale, p.h * scale);
+    ctx.restore();
+  }
+}
+function frame(ms) {
+  const t = ms / 1000;
+  ctx.fillStyle = '#2b2b3a'; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (loaded < keys.length) { ctx.fillStyle = '#fff'; ctx.fillText('loading ' + loaded + '/' + keys.length, 10, 20); requestAnimationFrame(frame); return; }
+  // row 1: rigs reassembled (animated) -- scale 0.7 (about 320px tall)
+  ctx.fillStyle = '#fff'; ctx.fillText('RIGS (head tilt / bob / wing flap) vs original (bottom-right of each, half size)', 10, 14);
+  const rs = 0.6; let x = 130;
+  RIGS.forEach((k, i) => {
+    drawRig(k, x + 40, 330, t, rs, true);
+    ctx.fillStyle = '#9cf'; ctx.fillText(k, x - 60, 352);
+    const im = imgs[k], a = M[k];
+    ctx.drawImage(im, x + 150, 330 - a.anchorY * 0.25, a.w * 0.25, a.h * 0.25);
+    x += 300;
+  });
+  // static rig check at rest
+  // grid of all non-part sprites
+  ctx.fillStyle = '#fff'; ctx.fillText('ALL SPRITES (native pixels, scaleHint ignored)', 10, 392);
+  let gx = 10, gy = 410, rowH = 0;
+  keys.filter(k => M[k].group !== 'rigpart' && !k.endsWith('_idle')).forEach(k => {
+    const m = M[k], s = Math.min(1, 150 / m.h, 160 / m.w);
+    const w = m.w * s, h = m.h * s;
+    if (gx + w > cv.width - 10) { gx = 10; gy += rowH + 22; rowH = 0; }
+    ctx.drawImage(imgs[k], gx, gy, w, h);
+    ctx.fillStyle = '#aaa'; ctx.font = '9px sans-serif'; ctx.fillText(k, gx, gy + h + 10); ctx.font = '12px sans-serif';
+    gx += Math.max(w, 70) + 8; rowH = Math.max(rowH, h);
+  });
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__ready = () => loaded === keys.length;
+</script></body></html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>PÓS VENDAS: DÊ GAYME</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a0a4a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="wrap"><canvas id="game" width="960" height="540"></canvas></div>
+
+<!-- Controles de toque (so aparecem em dispositivos touch, dentro da cena de jogo) -->
+<div id="touch" class="hidden">
+  <div id="stickZone"></div>
+  <div id="stickRest"></div>
+  <div id="stickBase" class="hidden"><div id="stickKnob"></div></div>
+  <button class="tbtn" id="tb-attack"  data-act="attack"><i>&#9994;</i><b>ATAQUE</b></button>
+  <button class="tbtn" id="tb-jump"    data-act="jump"><i>&#8679;</i><b>PULO</b></button>
+  <button class="tbtn" id="tb-dodge"   data-act="dodge"><i>&#10227;</i><b>ESQUIVA</b></button>
+  <button class="tbtn" id="tb-special" data-act="special"><i>&#9733;</i><b>ESPECIAL</b></button>
+  <button id="tb-pause" data-act="pause">II</button>
+</div>
+<div id="rotate" class="hidden"><div class="rbox"><div class="rico">&#128241;</div>GIRE O CELULAR<br><small>O jogo e na horizontal!</small></div></div>
+
+<script src="js/core/engine.js"></script>
+<script src="js/core/input.js"></script>
+<script src="js/core/draw.js"></script>
+<script src="assets/sprites/manifest.js"></script>
+<script src="js/core/sprites.js"></script>
+<script src="js/core/anim.js"></script>
+<script src="js/core/fx.js"></script>
+<script src="js/systems/audio.js"></script>
+<script src="js/systems/save.js"></script>
+<script src="js/ui/ui.js"></script>
+<script src="js/systems/combat.js"></script>
+<script src="js/systems/ai.js"></script>
+<script src="js/entities/entity.js"></script>
+<script src="js/entities/player.js"></script>
+<script src="js/entities/enemy.js"></script>
+<script src="js/entities/items.js"></script>
+<script src="js/entities/prop.js"></script>
+<script src="js/entities/rig.js"></script>
+<script src="js/entities/specials.js"></script>
+<script src="js/entities/characters.js"></script>
+<script src="js/entities/enemy-anim.js"></script>
+<script src="js/entities/enemies.js"></script>
+<script src="js/entities/bosses.js"></script>
+<script src="js/levels/story.js"></script>
+<script src="js/levels/bgkit.js"></script>
+<script src="js/levels/backgrounds.js"></script>
+<script src="js/levels/hazards.js"></script>
+<script src="js/levels/levels.js"></script>
+<script src="js/ui/hud.js"></script>
+<script src="js/ui/touch.js"></script>
+<script src="js/scenes/title.js"></script>
+<script src="js/scenes/select.js"></script>
+<script src="js/scenes/levels.js"></script>
+<script src="js/scenes/howto.js"></script>
+<script src="js/scenes/credits.js"></script>
+<script src="js/scenes/pause.js"></script>
+<script src="js/scenes/game.js"></script>
+<script src="js/scenes/results.js"></script>
+<script src="js/scenes/gameover.js"></script>
+<script src="js/scenes/ending.js"></script>
+<script src="js/main.js"></script>
+<script>
+// PWA: registra o service worker (funciona em https e localhost; ignorado em file://)
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+</script>
+</body>
+</html>
