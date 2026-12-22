@@ -11,6 +11,8 @@
   const INK = D.INK;
   const playing = s => s.state === 'play' && s.player && s.player.hp > 0;
   const hurt = (s, h, dmg, dir, kb) => G.Combat.hit(s.player, { damage: dmg, dir, knockback: kb || 150, type: 'hazard' });
+  /** o cenario nao escolhe lado: atraia o cliente para debaixo da caixa */
+  const crush = (s, x, y, rx, d, dir, kb, set) => G.Combat.hitArea({ x, y, rx, depth: d, z: 0, zTol: 70 }, { damage: 30, raw: true, dir, knockback: kb, kz: 330, heavy: true, gb: true, posture: 45, move: 'cenario', type: 'bowl', noEnergy: true, stop: 0.03 }, 'player', t => { if (t.isProp || (set && set.has(t))) return false; if (set) set.add(t); return true; });
   const pace = s => (s.boss && s.boss.introT <= 0 ? 0.6 : 1); // menos frequente na luta de chefe
 
   // ---------- desenhos de objetos que caem ----------
@@ -38,6 +40,7 @@
           this.a += dt; const p = this.a / o.warn; if (this.a >= this.beep) { this.beep += o.warn / 4; if (p < 0.7) G.Audio.sfx('tick'); }
           if (!this.did && p >= 0.75) { this.did = true; G.Audio.sfx(o.kind === 'choque' ? 'special' : 'boom'); G.Camera.shake(o.kind === 'telefone' ? 6 : 5, 0.22);
             FX.burst(this.x, this.y - 6, { n: 12, colors: o.kind === 'choque' ? ['#fff', '#4ad8ff', '#ffd400'] : ['#e9c88c', '#c98f4f', '#fff'], speed: 220, life: 0.45, size: 6, shape: o.kind === 'choque' ? 'spark' : 'rect', gravity: 500 });
+            crush(s, this.x, this.y, this.w + 6, this.d, null, 260);
             const pl = s.player; if (pl.hp > 0 && pl.z < 30 && Math.abs(pl.x - this.x) < this.w + 14 && Math.abs(pl.y - this.y) < this.d + 14) hurt(s, this, this.damage, pl.x >= this.x ? 1 : -1, 160); }
           if (this.a >= o.warn) { this.st = 'rest'; this.a = 0; }
         } else if (this.st === 'rest') { this.a += dt; if (this.a > 0.7) { this.st = 'idle'; this.tm = U.rand(o.min, o.max); } }
@@ -95,10 +98,10 @@
       type: 'sweep', x: -999, y: 430, w: 10, d: o.d, damage: o.damage,
       update(dt, s) {
         if (this.st === undefined) { this.st = 'idle'; this.tm = o.first; this.a = 0; this.dir = 1; this.ly = 430; }
-        if (this.st === 'idle') { if (!playing(s)) return; this.tm -= dt * pace(s); if (this.tm <= 0) { const p = s.player; this.ly = o.fixedY || U.clamp(p.y + U.rand(-30, 30), s.bounds.minY + o.d * 0.6, s.bounds.maxY - o.d * 0.6); this.dir = -this.dir; this.st = 'warn'; this.a = 0; this.beep = 0; this.hit = false; G.Audio.sfx('tick'); } }
+        if (this.st === 'idle') { if (!playing(s)) return; this.tm -= dt * pace(s); if (this.tm <= 0) { const p = s.player; this.ly = o.fixedY || U.clamp(p.y + U.rand(-30, 30), s.bounds.minY + o.d * 0.6, s.bounds.maxY - o.d * 0.6); this.dir = -this.dir; this.st = 'warn'; this.a = 0; this.beep = 0; this.hit = false; this.set = new Set(); G.Audio.sfx('tick'); } }
         else if (this.st === 'warn') { this.a += dt; if (this.a >= this.beep) { this.beep += 0.3; G.Audio.sfx('tick'); } this.y = this.ly; if (this.a >= o.warn) { this.st = 'run'; this.x = this.dir > 0 ? s.camX - 150 : s.camX + G.W + 150; G.Audio.sfx('boom'); G.Camera.shake(3, 0.3); } }
         else if (this.st === 'run') {
-          this.x += this.dir * o.speed * dt; this.y = this.ly; const pl = s.player;
+          this.x += this.dir * o.speed * dt; this.y = this.ly; const pl = s.player; if (playing(s)) crush(s, this.x, this.ly, o.hw * 0.7, o.d * 0.6, this.dir, 640, this.set);
           if (!this.hit && playing(s) && pl.z < 30 + o.tall && Math.abs(pl.x - this.x) < o.hw && Math.abs(pl.y - this.y) < o.d + 10) { this.hit = true; hurt(s, this, this.damage, this.dir, 330); FX.pow(pl.x, pl.y - 80, 'BAM!', 1); }
           if (this.dir > 0 ? this.x > s.camX + G.W + 180 : this.x < s.camX - 180) { this.st = 'idle'; this.tm = U.rand(o.min, o.max); }
         }

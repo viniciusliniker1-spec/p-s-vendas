@@ -28,7 +28,7 @@
         const k = (this.t - c.a) / (c.b - c.a); if (k < 0 || k > 1) continue;
         const inP = Math.min(1, k / 0.22), outP = k > 0.78 ? (1 - k) / 0.22 : 1, sc = U.lerp(2.4, 1, U.easeOutCubic(inP)), y = c.y || 118;
         ctx.save(); ctx.globalAlpha = Math.max(0, outP) * Math.min(1, inP * 2.5);
-        ctx.translate(480, y); ctx.rotate((c.rot || -0.04) * (1 - 0.4 * inP));
+        ctx.translate(480, y + G.View.y * 0.6); { const vs = Math.min(1, G.View.w / 900); ctx.scale(vs, vs); } ctx.rotate((c.rot || -0.04) * (1 - 0.4 * inP));
         ctx.fillStyle = 'rgba(15,0,35,.62)'; ctx.fillRect(-G.W, -46 * Math.min(1, inP * 1.4), G.W * 2, 92 * Math.min(1, inP * 1.4));
         ctx.fillStyle = c.color; ctx.fillRect(-G.W, -48, G.W * 2, 4); ctx.fillRect(-G.W, 44, G.W * 2, 4);
         D.text(ctx, c.text, 0, 0, { size: c.size || 58, color: c.color, stroke: '#1a0630', lw: 11, scale: sc, maxW: 900 });
@@ -191,7 +191,7 @@
       this.life -= dt;
       if (this.mode === 'chase') {
         if (this.life <= 0) { this.mode = 'bye'; this.modeT = 0; AU().sfx('heart'); return; }
-        const tg = this.target(s);
+        const tg = this.target(s), wx0 = this.walkT;
         if (this.swing >= 0) { // golpe de bengala: antecipacao -> impacto 75% -> recuperacao
           this.swingT += dt; const d = 0.34;
           if (this.swing === 0 && this.swingT >= d * 0.75) { this.swing = 1; this.impact(s); }
@@ -204,7 +204,7 @@
         } else { // sem alvo: acompanha a Sheila
           const o = this.owner, dx = o.x - this.x; if (Math.abs(dx) > 90) { this.x += Math.sign(dx) * sp * 0.8 * dt; this.facing = dx > 0 ? 1 : -1; this.walkT += dt * 10; }
         }
-        if (this.t - this.lastHeart > 0.22) { this.lastHeart = this.t; FX.burst(this.x - this.facing * 14, this.y - 80, { n: 1, colors: ['#ff5a8a', '#ff9ad5'], speed: 30, life: 0.7, size: 6, gravity: -50, shape: 'star' }); }
+        this.moving = this.walkT !== wx0; if (this.t - this.lastHeart > 0.22) { this.lastHeart = this.t; FX.burst(this.x - this.facing * 14, this.y - 80, { n: 1, colors: ['#ff5a8a', '#ff9ad5'], speed: 30, life: 0.7, size: 6, gravity: -50, shape: 'star' }); }
       } else if (this.mode === 'bye') {
         if (!this.byeSaid && this.modeT > 0.1) { this.byeSaid = true; [784, 659, 523].forEach((f, i) => note(f, 0.2, 'triangle', 0.18, i * 0.12)); }
         if (this.modeT > 1.25) { FX.burst(this.x, this.y - 70, { n: 24, colors: ['#ff5a8a', '#fff', '#ffe36a'], speed: 220, life: 0.7, size: 7, gravity: 40, shape: 'star' }); FX.ring(this.x, this.y - 70, { r2: 90, color: '#ff9ad5', lw: 8, life: 0.35 }); this.remove = true; }
@@ -224,9 +224,10 @@
         if (this.swing >= 0) { const q = this.swingT / 0.34; rot = q < 0.75 ? -0.28 * Math.sin(q / 0.75 * 1.57) + (q > 0.55 ? 0.7 * ((q - 0.55) / 0.2) : 0) : 0.42 * (1 - (q - 0.75) / 0.25); ox = q < 0.75 ? -4 * q : 14 * (1 - (q - 0.75) / 0.25); if (q >= 0.72 && q < 0.95) sx *= 1.08; }
         else { rot = 0.08 + Math.sin(this.walkT) * 0.04; oy = -Math.abs(Math.sin(this.walkT)) * 7; sy *= 1 + Math.abs(Math.sin(this.walkT)) * 0.03; }
       } else { rot = Math.sin(this.modeT * 14) * 0.13; oy = -Math.abs(Math.sin(this.modeT * 7)) * 5; }
-      ctx.save(); ctx.translate(this.x + ox * f, this.y - this.z + oy); ctx.scale(f * sx, sy); ctx.rotate(rot);
+      ctx.save(); ctx.translate(this.x + ox * f, this.y - this.z + oy); ctx.scale(f * sx, sy); if (this.mode === 'bye') rot = 0; else if (this.swing < 0) { rot = 0; oy = 0; }
       if (this.mode === 'chase' && this.swing >= 0 && this.swingT / 0.34 > 0.6) { ctx.save(); ctx.globalAlpha = 0.55; ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(30, -70, 64, -1.9, 0.9); ctx.stroke(); ctx.restore(); }
-      spr(ctx, 'boyfriend', 6, 0, sc, 0); // ancora do manifest = pe
+      const pp = this.pp || (this.pp = { hair: { x: 0 } }), dtp = Math.min(0.05, Math.max(0, t - (this.lt || t))); this.lt = t; pp.z = this.z; pp.vz = this.vz; pp.walkT = this.walkT * 0.62; pp.moveMag = 1; pp.swing = this.swing >= 0 ? (this.swing === 0 && this.swingT < 0.17 ? 0 : 1) : null; pp.bye = this.mode === 'bye'; pp.state = this.mode === 'enter' ? 'fall' : this.mode === 'bye' ? 'idle' : this.moving ? 'run' : 'idle';
+      G.Puppet.draw(ctx, 'boyfriend', pp, t, dtp, { tRot: 0, hRot: 0, hDY: 0 });
       ctx.restore();
       if (this.mode === 'bye' && !this.remove && this.modeT < 1.25 && this.owner && this.owner.specialCtl !== undefined) { const k = Math.min(1, this.modeT / 0.2); G.D.speech(ctx, this.x, this.y - 190, 120, 38, 'Tchau!', { size: 17 }); }
       if (this.mode === 'chase' && this.life < 1.6 && Math.floor(this.life * 8) % 2) { ctx.save(); ctx.globalAlpha = 0.4; ctx.fillStyle = '#fff'; ctx.fillRect(this.x - 4, this.y - 150, 8, 8); ctx.restore(); }

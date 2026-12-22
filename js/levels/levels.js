@@ -26,13 +26,13 @@
     [E(['irritado', 2]), E(['irritado', 3]), E(['irritado', 2], ['confuso', 1]), E(['irritado', 3], ['impaciente', 1])],
     [E(['irritado', 3]), E(['impaciente', 2], ['irritado', 2]), E(['reclamao', 2], ['irritado', 2]), E(['impaciente', 2], ['reclamao', 1], ['irritado', 2]), E(['irritado', 3], ['impaciente', 2], ['reclamao', 1])],
     [E(['reclamao', 2], ['confuso', 2]), E(['irritado', 3], ['reclamao', 1]), E(['confuso', 3], ['impaciente', 2]), E(['reclamao', 2], ['irritado', 2], ['insistente', 1]), E(['impaciente', 3], ['reclamao', 2], ['confuso', 1])],
-    [E(['impaciente', 3]), E(['impaciente', 2], ['irritado', 2]), E(['confuso', 2], ['impaciente', 3]), E(['insistente', 2], ['impaciente', 2]), E(['impaciente', 4], ['reclamao', 2]), E(['insistente', 1], ['impaciente', 3], ['irritado', 2, true])],
-    [E(['irritado', 3], ['insistente', 1]), E(['confuso', 3], ['impaciente', 2]), E(['insistente', 2], ['reclamao', 2]), E(['irritado', 2, true], ['impaciente', 3]), E(['insistente', 2], ['confuso', 2], ['reclamao', 2]), E(['irritado', 4], ['insistente', 2])],
-    [E(['irritado', 3], ['reclamao', 2]), E(['insistente', 2], ['confuso', 2]), E(['impaciente', 3], ['irritado', 2]), E(['insistente', 1, true], ['reclamao', 3]), E(['irritado', 3], ['impaciente', 3], ['confuso', 1]), E(['insistente', 3], ['reclamao', 2]), E(['irritado', 3, true], ['impaciente', 3], ['insistente', 1])],
-    [E(['irritado', 3], ['insistente', 2]), E(['reclamao', 3], ['impaciente', 2]), E(['vip', 1], ['irritado', 3]), E(['insistente', 3], ['confuso', 2]), E(['vip', 1], ['reclamao', 2], ['impaciente', 2]), E(['vip', 2], ['irritado', 2]), E(['insistente', 2, true], ['vip', 1], ['irritado', 3])],
-    [E(['impaciente', 4], ['reclamao', 2]), E(['vip', 1], ['insistente', 3]), E(['confuso', 3], ['reclamao', 3]), E(['vip', 2], ['impaciente', 3]), E(['insistente', 3, true], ['irritado', 3]), E(['vip', 2], ['reclamao', 3], ['confuso', 1]), E(['vip', 2, true], ['impaciente', 4], ['insistente', 2])],
-    [E(['vip', 1], ['irritado', 4]), E(['insistente', 3], ['reclamao', 3]), E(['vip', 2], ['impaciente', 3]), E(['confuso', 4], ['insistente', 2, true]), E(['vip', 2], ['reclamao', 3], ['impaciente', 2]), E(['irritado', 4, true], ['vip', 2]), E(['insistente', 3], ['vip', 2], ['confuso', 2]), E(['vip', 3, true], ['impaciente', 4], ['reclamao', 2])],
-    [E(['vip', 2], ['irritado', 3]), E(['insistente', 3], ['impaciente', 3]), E(['vip', 2, true], ['reclamao', 3]), E(['confuso', 4], ['insistente', 3, true]), E(['vip', 2], ['impaciente', 4], ['reclamao', 2]), E(['irritado', 5, true], ['vip', 2]), E(['insistente', 3, true], ['vip', 2], ['confuso', 2]), E(['vip', 3, true], ['impaciente', 4, true], ['insistente', 2, true])],
+    [E(['impaciente', 3]), E(['impaciente', 2], ['irritado', 2]), E(['confuso', 2], ['impaciente', 3]), E(['juridico', 1], ['impaciente', 2]), E(['impaciente', 4], ['reclamao', 2]), E(['juridico', 2], ['impaciente', 2], ['irritado', 2, true])],
+    [E(['irritado', 3], ['insistente', 1]), E(['confuso', 3], ['impaciente', 2]), E(['juridico', 2], ['reclamao', 2]), E(['irritado', 2, true], ['impaciente', 3]), E(['insistente', 2], ['confuso', 2], ['reclamao', 2]), E(['irritado', 4], ['insistente', 2])],
+    [E(['irritado', 3], ['reclamao', 2]), E(['influencer', 1], ['irritado', 3]), E(['impaciente', 3], ['juridico', 2]), E(['insistente', 1, true], ['reclamao', 3]), E(['irritado', 3], ['impaciente', 3], ['confuso', 1]), E(['influencer', 1], ['insistente', 2], ['impaciente', 2]), E(['irritado', 3, true], ['impaciente', 3], ['insistente', 1])],
+    [E(['irritado', 3], ['insistente', 2]), E(['reclamao', 3], ['impaciente', 2]), E(['vip', 1], ['irritado', 3]), E(['juridico', 3], ['influencer', 1]), E(['vip', 1], ['reclamao', 2], ['impaciente', 2]), E(['vip', 2], ['irritado', 2]), E(['insistente', 2, true], ['vip', 1], ['irritado', 3])],
+    [E(['impaciente', 4], ['reclamao', 2]), E(['vip', 1], ['insistente', 3]), E(['juridico', 3], ['reclamao', 2]), E(['vip', 2], ['impaciente', 3]), E(['insistente', 3, true], ['irritado', 3]), E(['vip', 2], ['influencer', 1], ['irritado', 2]), E(['vip', 2, true], ['impaciente', 4], ['insistente', 2])],
+    [E(['vip', 1], ['irritado', 4]), E(['insistente', 3], ['reclamao', 3]), E(['vip', 2], ['impaciente', 3]), E(['juridico', 3, true], ['influencer', 1]), E(['vip', 2], ['reclamao', 3], ['impaciente', 2]), E(['irritado', 4, true], ['vip', 2]), E(['influencer', 2], ['vip', 2], ['juridico', 2]), E(['vip', 3, true], ['impaciente', 4], ['reclamao', 2])],
+    [E(['vip', 2], ['irritado', 3]), E(['insistente', 3], ['impaciente', 3]), E(['vip', 2, true], ['reclamao', 3]), E(['juridico', 3, true], ['influencer', 2]), E(['vip', 2], ['impaciente', 4], ['reclamao', 2]), E(['irritado', 5, true], ['vip', 2]), E(['influencer', 1], ['vip', 3], ['juridico', 2, true]), E(['vip', 3, true], ['impaciente', 4, true], ['insistente', 2, true])],
   ];
 
   // Props: [tipo, w(meia largura), h, breakable]
@@ -56,7 +56,7 @@
     const m = META[i], len = m[3], rnd = U.mulberry32(1000 + i * 77), spec = WAVES[i], n = spec.length;
     const lastAt = len - 960, step = (lastAt - 340) / (n - 1), waves = [], ats = [];
     spec.forEach((groups, k) => {
-      const at = Math.round(340 + k * step); ats.push(at);
+      const at = Math.round(340 + k * step); ats.push(at); groups = groups.map((g, j) => j === 0 && i >= 1 ? [g[0], g[1] + (i >= 5 ? 2 : 1), g[2]] : g);
       waves.push({ at, lock: true, enemies: groups.map((g, j) => ({ type: g[0], count: g[1], delay: j * 1.4, strong: !!g[2] })) });
     });
     // props: espalhados entre as ondas (variados), com drops garantidos (vida/bateria) a meio de cada trecho
@@ -101,4 +101,16 @@
     Object.defineProperty(lv, 'intro', { enumerable: true, get() { return G.Story.introFor(i); } });
     return lv;
   });
+  /* Plantao Infinito: arena fixa, ondas geradas por orcamento, chefe a cada 5. */
+  const COST = { irritado: 1, confuso: 1.1, impaciente: 1.2, reclamao: 1.5, insistente: 2, juridico: 2, influencer: 2.2, vip: 3.2 }, FROM = { irritado: 1, impaciente: 2, confuso: 2, reclamao: 3, insistente: 4, juridico: 4, influencer: 6, vip: 7 }, BOSS = ['walter1', 'pcp1', 'exped1', 'comercial1', 'walter2', 'pcp2', 'exped2', 'comercial2'];
+  G.Plantao = {
+    level() { return { id: '∞', name: 'Plantão Infinito', subtitle: 'Ninguém vai embora hoje', bg: 'fase1', music: 'fase5', length: 960, endless: true, waves: [], props: this.props(), hazards: [], intro: [], parTime: 0 }; },
+    props() { return [mkProp('caixa', 210, 372, 'heart'), mkProp('barril', 760, 380, 'battery'), mkProp('caixa', 520, 356)]; },
+    boss(n) { return n % 5 === 0 ? BOSS[(n / 5 - 1) % BOSS.length] : null; },
+    wave(n) {
+      let b = 2.6 + n * 1.15; const pool = Object.keys(COST).filter(k => FROM[k] <= n), out = [], strong = Math.min(0.55, Math.max(0, (n - 5) * 0.05)); let inf = 0, i = 0;
+      while (b > 0.6 && out.length < 12) { const k = U.pick(pool); if (k === 'influencer' && inf++) { b -= 0.3; continue; } out.push({ type: k, count: 1, delay: i++ * 0.55, strong: Math.random() < strong }); b -= COST[k]; }
+      return { at: 0, lock: true, enemies: out };
+    },
+  };
 })();

@@ -44,6 +44,19 @@
         case 'hit': T(180 + r() * 60, 0.09, 'square', 0.35, -100); N(0.08, 0.35, 3000); break;
         case 'hit2': T(260 + r() * 60, 0.1, 'sawtooth', 0.3, -160); N(0.1, 0.4, 2500); break;
         case 'bossHit': T(110, 0.15, 'sawtooth', 0.4, -60); N(0.15, 0.5, 1800); break;
+        case 'whoosh': N(0.09, 0.16, 1500 + r() * 500, 0, 1.4, null, 'bandpass'); break;
+        case 'whooshHeavy': N(0.17, 0.26, 850 + r() * 200, 0, 1.6, null, 'bandpass'); T(210, 0.12, 'sine', 0.12, 160); break;
+        case 'block': T(900, 0.06, 'square', 0.2, -300); T(1500, 0.12, 'triangle', 0.18, -500); N(0.05, 0.25, 5000); break;
+        case 'parry': T(900, 0.08, 'triangle', 0.35, 900); T(1900, 0.22, 'sine', 0.28, 300, 0.05); N(0.08, 0.3, 6000, 0, 1, null, 'highpass'); break;
+        case 'perfect': T(1300, 0.35, 'sine', 0.25, -900); [1175, 1568, 2093].forEach((f, i) => T(f, 0.2, 'triangle', 0.22, 0, 0.05 + i * 0.06)); break;
+        case 'dizzy': [740, 620, 780, 660].forEach((f, i) => T(f, 0.1, 'sine', 0.25, -120, i * 0.08)); break;
+        case 'stamp': T(120, 0.2, 'sine', 0.9, -70); N(0.09, 0.7, 900); T(900, 0.05, 'square', 0.18, 0, 0.12); T(1350, 0.18, 'square', 0.18, 0, 0.18); break;
+        case 'wall': T(95, 0.2, 'square', 0.45, -45); N(0.16, 0.55, 1100); break;
+        case 'charge': T(180, 0.5, 'sawtooth', 0.09, 260); break;
+        case 'charge1': T(660, 0.12, 'square', 0.18, 120); break;
+        case 'charge2': T(880, 0.1, 'square', 0.22, 160); T(1320, 0.2, 'triangle', 0.24, 200, 0.07); break;
+        case 'rank1': case 'rank2': case 'rank3': case 'rank4': case 'rank5': { const n = +name[4]; [0, 4, 7].forEach((k, i) => T(392 * Math.pow(2, (n * 2 + k) / 12), 0.11, 'square', 0.16, 0, i * 0.05)); break; }
+        case 'perk': [523, 784, 1047, 1319].forEach((f, i) => T(f, 0.18, 'triangle', 0.3, 0, i * 0.07)); break;
         case 'throw': T(500, 0.12, 'triangle', 0.25, 400); break;
         case 'jump': T(280, 0.18, 'square', 0.22, 380); break;
         case 'land': N(0.06, 0.2, 600); break;
@@ -66,6 +79,13 @@
         case 'tick': T(900, 0.03, 'square', 0.1); break;
         case 'hurt': T(300, 0.25, 'sawtooth', 0.35, -200); N(0.12, 0.3, 1200); break;
       }
+    },
+
+    /** impacto em camadas: estalo + corpo grave. lv 0 leve, 1 pesado, 2 chefe */
+    hit(lv, magic) {
+      if (!this.ctx || this.muted) return; const r = Math.random; if (this._lh && this.ctx.currentTime - this._lh < 0.025) return; this._lh = this.ctx.currentTime;
+      const b = [150, 105, 82][lv] * (0.92 + r() * 0.16); this.tone(b * 1.8, [0.09, 0.17, 0.2][lv], 'sine', [0.55, 0.95, 0.9][lv], -b); this.noise([0.045, 0.09, 0.11][lv], [0.34, 0.6, 0.55][lv], [3400, 2100, 1600][lv]);
+      this.tone([420, 260, 190][lv] * (0.9 + r() * 0.2), 0.05, magic ? 'triangle' : 'square', 0.16, -120);
     },
 
     // ----------- MUSICA PROCEDURAL -----------

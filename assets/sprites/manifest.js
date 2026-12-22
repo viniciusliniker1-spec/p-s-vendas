@@ -1029,6 +1029,11 @@ Object.assign(G.SPRITE_MANIFEST, {
   "group": "rigpart"
  }
 });
+/* cabecas em alta para os bonecos articulados (G.Puppet) */
+G.SPRITE_MANIFEST.ana_h = { src: "assets/sprites/ana_h.png", w: 264, h: 322, anchorX: 0, anchorY: 0 };
+G.SPRITE_MANIFEST.sheila_h = { src: "assets/sprites/sheila_h.png", w: 199, h: 212, anchorX: 0, anchorY: 0 };
+G.SPRITE_MANIFEST.sheila_pony = { src: "assets/sprites/sheila_pony.png", w: 109, h: 150, anchorX: 0, anchorY: 0 };
+G.SPRITE_MANIFEST.bf_head = { src: "assets/sprites/bf_head.png", w: 220, h: 236, anchorX: 0, anchorY: 0 };
 Object.assign(G.SPRITE_FACING, {"ana_full": "right", "ana_legs": "right", "ana_torso_full": "right", "ana_leg_l": "right", "ana_leg_r": "right", "sheila_full": "front", "sheila_legs": "front", "sheila_head2": "front", "sheila_torso2": "front", "sheila_leg_l": "front", "sheila_leg_r": "front"});
 G.SPRITE_ALIAS.ana_idle_full = 'ana_full';
 G.SPRITE_ALIAS.sheila_idle_full = 'sheila_full';

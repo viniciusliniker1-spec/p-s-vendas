@@ -7,6 +7,13 @@
   const G = window.G = window.G || {};
   const U = G.U, S = G.Sprites;
   const cache = {};
+  // pernas dos clientes (px do sprite): quadril e divisao. A parte de baixo gira em duas metades = passo de verdade.
+  const LEGS = { client_1: { hip: 104, mid: 39 }, client_2: { hip: 127, mid: 43, x0: 14, x1: 70 }, client_3: { hip: 108, mid: 37 }, client_4: { hip: 107, mid: 46 } };
+  function split(ctx, src, mm, L, a, lift) {
+    const X = -mm.anchorX, Y = -mm.anchorY, hy = Y + L.hip, mx = X + L.mid, x0 = L.x0 != null ? X + L.x0 : X, x1 = L.x1 != null ? X + L.x1 : X + mm.w;
+    for (let h = 0; h < 2; h++) { const sg = h ? 1 : -1; ctx.save(); ctx.translate(mx, hy); ctx.rotate(sg * a); ctx.scale(1, 1 - Math.max(0, sg * lift)); ctx.translate(-mx, -hy); ctx.beginPath(); if (h) ctx.rect(mx - 0.6, hy - 5, x1 - mx + 1, mm.h); else ctx.rect(x0, hy - 5, mx - x0 + 0.6, mm.h); ctx.clip(); ctx.drawImage(src, X, Y, mm.w, mm.h); ctx.restore(); }
+    ctx.save(); ctx.beginPath(); ctx.rect(X - 2, Y - 2, mm.w + 4, L.hip + 2); if (L.x0 != null) { ctx.rect(X - 2, hy, L.x0 + 2, mm.h); ctx.rect(x1, hy, mm.w, mm.h); } ctx.clip(); ctx.drawImage(src, X, Y, mm.w, mm.h); ctx.restore();
+  }
   const EA = G.EnemyAnim = {
     /** variante colorida (tinta translucida so nos pixels do sprite) */
     tinted(key, color, amt) {
@@ -25,7 +32,7 @@
       const a = e.a, P = a._p || (a._p = {}), w = o.weight || 0, st = e.state, seed = a.seed || (a.seed = Math.random() * 10);
       let ox = 0, oy = 0, rot = 0, sx = 1, sy = 1, red = 0, ghost = 0, hurt = false, idle = false;
       const atk = e.atk, tele = o.tele || 1;
-      if (st === 'dead') { hurt = true; rot = -0.1; }
+      if (st === 'dead' || st === 'air' || st === 'down' || st === 'getup') { hurt = st !== 'getup'; if (st === 'air') { sx = 1.06; sy = 0.96; } }
       else if (st === 'hurt') { hurt = true; const k = U.clamp(e.stateT / 0.3, 0, 1); rot = -0.12 * (1 - k * 0.5); ox = -10 * (1 - k); sy = 1 - 0.06 * (1 - k); sx = 1 + 0.06 * (1 - k); }
       else if (st === 'stun') { rot = Math.sin(t * 14) * 0.09; oy = Math.abs(Math.sin(t * 10)) * -2; sy = 0.97; }
       else if (atk && (st === 'windup' || st === 'attack' || st === 'recover')) {
@@ -87,8 +94,9 @@
         const dx = 0, by = -legLen + (legLen ? 7 : 0);
         const put = (src, alpha, ex, ey, k) => {
           ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(ex, by + ey); ctx.scale(sc * flip * (k || 1), sc * (k || 1));
-          ctx.drawImage(src, -mm.anchorX, -mm.anchorY, mm.w, mm.h); ctx.restore();
+          if (LG && LA) split(ctx, src, mm, LG, LA, LF); else ctx.drawImage(src, -mm.anchorX, -mm.anchorY, mm.w, mm.h); ctx.restore();
         };
+        const LG = !useHit && !legLen ? LEGS[key] : null; let LA = 0, LF = 0; if (LG) { if (e.state === 'walk') { LA = Math.sin(e.walkT * 2) * 0.34; LF = Math.cos(e.walkT * 2) * 0.2; } else if (e.state === 'attack') LA = -0.42; else if (e.state === 'windup') LA = -0.2; else if (e.state === 'recover') LA = -0.16; else if (e.state === 'air' || e.state === 'dead') LA = -0.3 + Math.sin(t * 26) * 0.45; else if (e.state === 'hurt') LA = -0.3; else if (e.state === 'down') LA = -0.25; else if (e.state === 'stun') LA = -0.14 + Math.sin(t * 9) * 0.06; }
         if (o.glow && !useHit && legLen) { // chefes: aura no chao (a silhueta ampliada atras parecia uma copia duplicada do chefe)
           const pul = 0.75 + 0.25 * Math.sin(t * 6); ctx.save(); ctx.globalAlpha *= o.glow[1] * pul * 1.4; ctx.fillStyle = o.glow[0]; ctx.beginPath(); ctx.ellipse(0, -4, o.h * 0.42, o.h * 0.1, 0, 0, 6.283); ctx.fill(); ctx.restore();
         } else if (o.glow && !useHit) { const g = EA.solid(key, o.glow[0]); if (g) { const pul = 0.75 + 0.25 * Math.sin(t * 6); put(g, o.glow[1] * pul, 0, -o.h * 0.04, 1.12); } }

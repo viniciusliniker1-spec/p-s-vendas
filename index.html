@@ -2,33 +2,46 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>PÓS VENDAS: DÊ GAYME</title>
+<title>Pós Vendas: Dê Gayme Turbo</title>
+<meta name="description" content="Beat 'em up arcade de pós-vendas: 5 heróis, 10 fases e plantão infinito. Joga em pé, deitado e sem internet.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#241842">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#2a0a4a">
+<meta name="apple-mobile-web-app-title" content="Dê Gayme">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div id="wrap"><canvas id="game" width="960" height="540"></canvas></div>
-
-<!-- Controles de toque (so aparecem em dispositivos touch, dentro da cena de jogo) -->
-<div id="touch" class="hidden">
-  <div id="stickZone"></div>
-  <div id="stickRest"></div>
-  <div id="stickBase" class="hidden"><div id="stickKnob"></div></div>
-  <button class="tbtn" id="tb-attack"  data-act="attack"><i>&#9994;</i><b>ATAQUE</b></button>
-  <button class="tbtn" id="tb-jump"    data-act="jump"><i>&#8679;</i><b>PULO</b></button>
-  <button class="tbtn" id="tb-dodge"   data-act="dodge"><i>&#10227;</i><b>ESQUIVA</b></button>
-  <button class="tbtn" id="tb-special" data-act="special"><i>&#9733;</i><b>ESPECIAL</b></button>
-  <button id="tb-pause" data-act="pause">II</button>
+<div id="app">
+  <div id="hud">
+    <div class="who"><canvas id="hFace" width="96" height="96"></canvas><div class="bars"><div class="nm"><span id="hName"></span><b id="hpN"></b></div><div class="bar hp"><i id="hpG"></i><i id="hpF"></i></div><div class="bar sp"><i id="spF"></i></div></div></div>
+    <div class="mid"><span id="hStage"></span><b id="hScore">0</b></div>
+    <button id="bPause" aria-label="Pausar"><i></i><i></i></button>
+  </div>
+  <div id="vp"><canvas id="game"></canvas>
+    <div id="bossBar" hidden><span id="bossN"></span><div class="bar"><i id="bossG"></i><i id="bossF"></i></div><div class="post"><i id="postF"></i></div></div>
+    <div id="side"><div id="rank" hidden><span id="rankN"></span><div><i id="rankT"></i></div></div><div id="combo" hidden><b id="comboN"></b><span>COMBO</span><div><i id="comboT"></i></div></div></div>
+    <div id="mission" hidden><span id="misT"></span><b id="misN"></b></div>
+    <div id="toast" role="status"></div>
+    <div id="banner"><b id="banT"></b><span id="banS"></span></div>
+    <div id="dialog" hidden><canvas id="dFace" width="120" height="120"></canvas><div><b id="dWho"></b><p id="dText"></p></div><footer><span id="dN"></span><button id="dSkip">Pular</button><span>Toque para seguir</span></footer></div>
+  </div>
+  <div id="deck">
+    <div id="stickZone"><div id="stick"><div id="knob"></div></div></div>
+    <button id="b-mate" data-act="mate" aria-label="Chamar colega"><canvas id="mateFace" width="96" height="96"></canvas></button>
+    <div id="pad"><button class="tb g" data-act="dodge">Esquiva</button><button class="tb s" id="b-special" data-act="special">Especial</button><button class="tb c" data-act="jump">Pular</button><button class="tb r" data-act="attack">Atacar</button></div>
+    <div id="keys">WASD anda · J ataca (segure: carrega) · L esquiva · ESPAÇO pula · K especial · I colega · ESC pausa</div>
+  </div>
+  <div id="screens"></div>
+  <div id="load"><b>Abrindo o atendimento</b><div><i id="loadF"></i></div></div>
+  <div id="wipe"></div>
+  <div id="upd" role="status" hidden><span>Tem versão nova do jogo</span><button id="updGo" class="btn yellow sm">Atualizar</button></div>
 </div>
-<div id="rotate" class="hidden"><div class="rbox"><div class="rico">&#128241;</div>GIRE O CELULAR<br><small>O jogo e na horizontal!</small></div></div>
-
 <script src="js/core/engine.js"></script>
 <script src="js/core/input.js"></script>
 <script src="js/core/draw.js"></script>
@@ -38,7 +51,8 @@
 <script src="js/core/fx.js"></script>
 <script src="js/systems/audio.js"></script>
 <script src="js/systems/save.js"></script>
-<script src="js/ui/ui.js"></script>
+<script src="js/systems/perks.js"></script>
+<script src="js/systems/style.js"></script>
 <script src="js/systems/combat.js"></script>
 <script src="js/systems/ai.js"></script>
 <script src="js/entities/entity.js"></script>
@@ -46,9 +60,11 @@
 <script src="js/entities/enemy.js"></script>
 <script src="js/entities/items.js"></script>
 <script src="js/entities/prop.js"></script>
+<script src="js/entities/puppet.js"></script>
 <script src="js/entities/rig.js"></script>
 <script src="js/entities/specials.js"></script>
 <script src="js/entities/characters.js"></script>
+<script src="js/entities/mate.js"></script>
 <script src="js/entities/enemy-anim.js"></script>
 <script src="js/entities/enemies.js"></script>
 <script src="js/entities/bosses.js"></script>
@@ -59,22 +75,9 @@
 <script src="js/levels/levels.js"></script>
 <script src="js/ui/hud.js"></script>
 <script src="js/ui/touch.js"></script>
-<script src="js/scenes/title.js"></script>
-<script src="js/scenes/select.js"></script>
-<script src="js/scenes/levels.js"></script>
-<script src="js/scenes/howto.js"></script>
-<script src="js/scenes/credits.js"></script>
-<script src="js/scenes/pause.js"></script>
+<script src="js/ui/screens.js"></script>
 <script src="js/scenes/game.js"></script>
-<script src="js/scenes/results.js"></script>
-<script src="js/scenes/gameover.js"></script>
-<script src="js/scenes/ending.js"></script>
+<script src="js/pwa.js"></script>
 <script src="js/main.js"></script>
-<script>
-// PWA: registra o service worker (funciona em https e localhost; ignorado em file://)
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
-}
-</script>
 </body>
 </html>

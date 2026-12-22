@@ -139,12 +139,22 @@
   /** cabeca alternativa da Ana: bocejo no ataque; no especial inspira (yawn) e grita (scream) */
   function anaHead(p) {
     const f = p.flags && p.flags.head; if (f) return f;
+    if (p.state === 'attack' && p.mv) return p.mv.t > p.mv.hit * 0.6 && !['jab1', 'jab2', 'kick', 'dash', 'air'].includes(p.mv.id) ? (p.mv.id.startsWith('charge') || p.mv.id === 'resolve' ? 'scream' : 'yawn') : null;
     if (p.state === 'attack') return (p.atkPh ? p.atkPh.p : 0) > 0.3 ? 'yawn' : null;
     if (p.state === 'special' && p.dummy) return (p.stateT || 0) < 0.35 ? null : 'scream';
     return null;
   }
   function decide(id, p) {
     const st = p.state, c = CFG[id];
+    if (st === 'attack' && p.mv && id !== 'ana') {
+      const m = p.mv, k = m.t / m.hit, post = k > 0.7 && m.t < m.dur * 0.8, i = m.id, thr = id === 'sheila' ? 'img:spray' : 'img:throw';
+      if (i === 'dash') return id === 'pekinhas' ? 'img:fury' : id === 'lucas' ? 'img:fairy' : 'rig';
+      if (i === 'air') return id === 'lucas' ? 'img:fairy' : 'rig';
+      if (i === 'resolve') return post ? thr : (id === 'matheus' ? 'up:scared' : 'rig');
+      if (i === 'jab1') return post && id !== 'sheila' ? thr : 'rig';
+      if (i === 'jab2' || i === 'kick' || i === 'stomp' || i === 'aj2') return 'rig'; if (i === 'aj1') return post ? thr : 'rig'; if (i === 'spike') return id === 'lucas' ? 'img:fairy' : post ? thr : 'rig';
+      return post ? thr : 'rig';
+    }
     if (id === 'ana') return 'rig'; // Ana: corpo unico (mesma escala/pes); so a cabeca troca (headAlt)
     if (st === 'special') return specialPose(id, p);
     if (p.flags && p.flags.flying) return p.flags.pose || 'rig';
@@ -158,7 +168,7 @@
   }
 
   /* ---------------------------------------------------------------- movimento (parametros por frame) */
-  const M = { ox: 0, oy: 0, rot: 0, sx: 1, sy: 1, tRot: 0, tSY: 1, tOX: 0, hRot: 0, hDY: 0, legA: 0, legPh: 0, spread: 0, lift: 0, wingA: 0, wingFlap: 0, rollA: 0, alpha: 1, hSX: 1, hSY: 1 };
+  const M = { ox: 0, oy: 0, rot: 0, sx: 1, sy: 1, tRot: 0, tSY: 1, tOX: 0, hRot: 0, hDY: 0, legA: 0, legPh: 0, spread: 0, lift: 0, wingA: 0, wingFlap: 0, rollA: 0, alpha: 1, hSX: 1, hSY: 1, kick: 0, kickA: 1.5 };
   function lean(p) { // inclinacao no golpe: antecipa para tras -> impacto (75%) para frente -> assenta
     if (p < 0.6) return -0.15 * Math.sin(p / 0.6 * Math.PI / 2);
     if (p < 0.75) return -0.15 + 0.4 * smooth((p - 0.6) / 0.15);
@@ -168,7 +178,7 @@
 
   function motion(id, p, t, r, dt) {
     const c = CFG[id], st = p.state, wt = (p.walkT || 0) * 2, M2 = M;
-    M2.ox = M2.oy = M2.rot = M2.tRot = M2.tOX = M2.hRot = M2.hDY = M2.legA = M2.spread = M2.lift = M2.wingA = M2.wingFlap = M2.rollA = 0;
+    M2.ox = M2.oy = M2.rot = M2.tRot = M2.tOX = M2.hRot = M2.hDY = M2.legA = M2.spread = M2.lift = M2.wingA = M2.wingFlap = M2.rollA = M2.kick = 0; M2.kickA = 1.5;
     M2.sx = M2.sy = M2.tSY = M2.hSX = M2.hSY = 1; M2.alpha = 1; M2.legPh = wt;
     const idPh = id.length * 1.7, br = Math.sin(t * 2.6 + idPh);
     const air = p.z > 3 || st === 'jump' || st === 'fall';
@@ -186,7 +196,31 @@
       const vz = p.vz || 0; M2.sy *= 1 + U.clamp(vz, -700, 700) / 5200; M2.sx *= 1 / (1 + U.clamp(vz, -700, 700) / 5200);
       M2.spread = 0.12 + Math.min(0.2, Math.abs(vz) / 2600); M2.lift = 0.1; tRot = vz > 0 ? -0.07 : 0.06; M2.legA = 0; M2.oy = 0;
     }
-    if (st === 'attack') {
+    if (st === 'attack' && p.mv) {
+      // golpes: preparacao curtissima, impacto seco, e o corpo assenta depois
+      const m = p.mv, a = Math.min(1, m.t / m.hit), post = m.t >= m.hit, r = post ? U.clamp((m.t - m.hit) / Math.max(0.05, Math.min(m.dur, 0.6) - m.hit), 0, 1) : 0, s = post ? Math.pow(1 - r, 1.6) : 0, hold = post ? 1 - Math.pow(r, 3) : a * a * 0.2, an = post ? 0 : Math.sin(a * Math.PI / 2);
+      M2.legA = 0; M2.spread = 0.12; M2.oy = 0;
+      switch (m.id) {
+        case 'jab1': tRot = -0.2 * an + 0.3 * s; M2.tOX = -6 * an + 15 * s; M2.ox = 9 * s; M2.sx *= 1 + 0.13 * s; M2.sy *= 1 - 0.07 * s; M2.spread = 0.2 * hold; break;
+        case 'jab2': tRot = -0.3 * an + 0.46 * s; M2.tOX = -8 * an + 20 * s; M2.ox = 12 * s; M2.hRot = 0.34 * s; M2.sx *= 1 + 0.12 * s; M2.sy *= 1 - 0.08 * s; M2.spread = 0.24 * hold; break;
+        case 'kick': tRot = 0.2 * an - 0.42 * hold; M2.ox = 10 * s; M2.oy = -4 * s; M2.sy *= 1 - 0.12 * an + 0.1 * s; M2.sx *= 1 + 0.08 * an; M2.kick = hold; M2.kickA = 1.75; M2.hRot = -0.12 * hold; break;
+        case 'fin': case 'charge1': case 'charge2': { const b = m.id === 'fin' ? 1 : 1.35; if (!post) M2.sx *= Math.cos(a * Math.PI * 2) || 0.05; else M2.sx *= 1 + 0.2 * s * b; M2.sy *= post ? 1 - 0.13 * s : 1 + 0.06 * an; tRot = -0.12 * an + 0.46 * s * b; M2.tOX = 18 * s * b; M2.ox = 14 * s; M2.oy = -10 * an; M2.spread = 0.32 * hold; break; }
+        case 'shot': tRot = -0.22 * an + 0.22 * s; M2.tOX = -6 * an + 10 * s; M2.sx *= 1 + 0.08 * s; break;
+        case 'shotfin': tRot = -0.3 * an + 0.34 * s; M2.tOX = 14 * s; M2.oy = -8 * an; M2.sx *= 1 + 0.12 * s; break;
+        case 'aj1': tRot = -0.25 * an + 0.34 * s; M2.tOX = 16 * s; M2.spread = 0.34; M2.sx *= 1 + 0.14 * s; break;
+        case 'aj2': M2.rot = -0.2 * hold; M2.kick = hold; M2.kickA = 1.6; tRot = -0.2 * hold; break;
+        case 'spike': M2.rot = post ? 0.5 * s : -0.55 * an; tRot = post ? 0.4 * s : -0.3 * an; M2.sy *= post ? 1 - 0.1 * s : 1.1; M2.spread = 0.4; break;
+        case 'stomp': M2.oy = post ? 0 : -26 * Math.sin(a * Math.PI * 0.8); M2.kick = post ? 0.5 * hold : 0.8 * an; M2.kickA = post ? 0.35 : 1.1; tRot = post ? 0.2 * s : -0.12 * an; M2.sy *= post ? 1 - 0.12 * s : 1; break;
+        case 'throwIt': tRot = post ? 0.5 * s : -0.3 * an; M2.tOX = 16 * s; M2.sx *= 1 + 0.14 * s; break;
+        case 'dash': M2.rot = 0.42 * (1 - r * r); M2.oy = -20 * (1 - r * r) - 4; M2.kick = 1 - r * r; M2.kickA = 1.35; M2.sx *= 1 + 0.16 * s; M2.sy *= 1 - 0.1 * s; tRot = 0.1; break;
+        case 'air': M2.rot = -0.42; M2.kick = 1; M2.kickA = 1.05; M2.sx *= 0.95; M2.sy *= 1.08; break;
+        case 'resolve': tRot = post ? 0.6 * s : -0.35 * an; M2.ox = post ? 18 * s : -8 * an; M2.oy = post ? 0 : -22 * Math.sin(a * Math.PI); M2.sx *= 1 + 0.2 * s; M2.sy *= post ? 1 - 0.15 * s : 1 + 0.12 * Math.sin(a * Math.PI); break;
+      }
+    } else if (st === 'carry') {
+      if (p.moveMag > 0.1) { M2.legA = 0.2 * c.legAmp; M2.oy = -Math.abs(Math.sin(wt)) * 3; } tRot = -0.05; M2.sy *= 0.97;
+    } else if (st === 'charge') {
+      const q = Math.min(1, p.chargeT || 0); tRot = -0.2 * q; M2.sy *= 0.93; M2.sx *= 1.05; M2.ox += Math.sin(t * 70) * 1.8 * q; M2.spread = 0.2; if (p.moveMag > 0.1) M2.legA = 0.12;
+    } else if (st === 'attack') {
       const ph = p.atkPh || { p: 0 }, fin = p.comboStep === 2 ? 1.35 : 1, q = ph.p;
       tRot = lean(q) * fin * (1 + comp * 0.3); M2.tOX = lunge(q) * fin; M2.ox = lunge(q) * 0.35 * fin;
       const pk = U.peak75(q); M2.sx *= 1 + 0.07 * pk * fin; M2.sy /= 1 + 0.07 * pk * fin; if (q < 0.6) { M2.oy += 2.2 * (q / 0.6); M2.sy *= 1 - 0.03 * q; }
@@ -201,7 +235,10 @@
       M2.spread = 0.08 * j;
     }
     if (st === 'defeat') { const q = Math.min(1, (p.stateT || 0) * 3.2); M2.rot = -1.5 * U.easeOutBack(q); M2.oy = 0; tRot = 0.1; M2.legA = 0; }
-    if (st === 'dodge') { const q = Math.min(1, (p.stateT || 0) / 0.4); M2.rollA = (id === 'x' ? 0 : 1) * q * TAU * -1; M2.sx *= 0.86; M2.sy *= 0.86; M2.oy = 0; }
+    if (st === 'down') { M2.rot = -1.5; M2.oy = -16; }
+    if (st === 'getup') { const q = Math.min(1, (p.stateT || 0) / 0.22); M2.rot = -1.5 * (1 - q * q); M2.oy = -16 * (1 - q); M2.sy *= 1 + 0.1 * Math.sin(q * 3.14); }
+    if (st === 'hurt' && p.ko) M2.rot = -Math.min(1.5, (p.stateT || 0) * 5);
+    if (st === 'dodge') { const q = Math.min(1, (p.stateT || 0) / 0.32); M2.rollA = (id === 'x' ? 0 : 1) * q * TAU * -1; M2.sx *= 0.86; M2.sy *= 0.86; M2.oy = 0; }
     if (st === 'special' && p.flags && p.flags.charging) { M2.ox += Math.sin(t * 64) * 1.6; M2.sy *= 1 + Math.sin(t * 30) * 0.015; }
     if (p.flags && p.flags.inhale) { const k = p.flags.inhale; M2.sx *= 1 + 0.1 * k; M2.sy *= 1 + 0.06 * k; tRot -= 0.12 * k; }
     // follow-through: cabeca (e peruca / asas) por molas
@@ -245,7 +282,7 @@
       ctx.save();
       if (l.role === 'legL' || l.role === 'legR') {
         const sg = l.role === 'legL' ? -1 : 1, a = Math.sin(m.legPh) * m.legA, b = Math.cos(m.legPh), px = l.x + l.px, py = l.y + l.py;
-        ctx.translate(px, py); ctx.rotate(-sg * a + sg * m.spread * 0.9); ctx.scale(1, 1 - (m.legA > 0 ? Math.max(0, sg * b) * m.legA * 0.55 : m.lift * 0.5)); ctx.translate(-px, -py);
+        ctx.translate(px, py); const kk = sg > 0 ? m.kick : 0; ctx.rotate(-sg * a + sg * m.spread * 0.9 - kk * m.kickA); ctx.scale(1, kk ? 1 + 0.75 * kk : 1 - (m.legA > 0 ? Math.max(0, sg * b) * m.legA * 0.55 : m.lift * 0.5)); ctx.translate(-px, -py);
         img(ctx, l); if (flash) flashLayer(ctx, l, flash); ctx.restore(); continue;
       }
       if (l.role === 'legs') {
@@ -253,8 +290,8 @@
         const pxw = l.x + l.px, pyw = l.y + l.py, a = Math.sin(m.legPh) * m.legA, b = Math.cos(m.legPh);
         for (let h = 0; h < 2; h++) {
           const sgn = h ? 1 : -1; ctx.save(); ctx.translate(pxw, pyw);
-          const rot = -sgn * a * 1.0 + sgn * m.spread * 0.9; ctx.rotate(rot);
-          const liftK = m.legA > 0 ? Math.max(0, (h ? -b : b)) * m.legA * 0.55 : m.lift * 0.5;
+          const kk = h ? m.kick : 0, rot = -sgn * a * 1.0 + sgn * m.spread * 0.9 - kk * m.kickA; ctx.rotate(rot);
+          const liftK = kk ? -0.75 * kk : m.legA > 0 ? Math.max(0, (h ? -b : b)) * m.legA * 0.55 : m.lift * 0.5;
           ctx.scale(1, 1 - liftK); ctx.translate(-pxw, -pyw);
           // metade com 2px de sobreposicao, dividida no eixo do quadril
           ctx.beginPath(); if (h) ctx.rect(pxw - 1, l.y - 4, l.w + 8, l.h + 8); else ctx.rect(l.x - 4, l.y - 4, pxw - l.x + 5, l.h + 8); ctx.clip();
@@ -320,25 +357,42 @@
     const r = rstate(p, t), dt = Math.min(0.05, Math.max(0, t - r.lt)); r.lt = t;
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     const m = motion(id, p, t, r, dt);
+    if (G.Puppet && G.Puppet.has(id)) { // Sheila e Ana: boneco articulado
+      ctx.save(); ctx.translate(m.ox, m.oy * 0.4); if (m.rollA) { ctx.translate(0, -56); ctx.rotate(m.rollA); ctx.translate(0, 56); } if (m.rot) ctx.rotate(m.rot); ctx.scale(m.sx, m.sy); G.Puppet.draw(ctx, id, p, t, dt, m); ctx.restore(); return true;
+    }
     m.headAlt = id === 'ana' ? anaHead(p) : null;
     const want = decide(id, p);
     if (want !== r.v) { r.prev = r.v; r.v = want; r.fade = 0; }
-    if (r.fade < 1) r.fade = Math.min(1, r.fade + dt / 0.064);   // ~4 frames
+    if (r.fade < 1) r.fade = Math.min(1, r.fade + dt / (p.state === 'attack' ? 0.03 : 0.064));   // ~4 frames
     const flash = (p.state === 'hurt' && (p.stateT || 0) < 0.1) ? 0.9 : 0;
     ctx.save(); ctx.globalAlpha *= m.alpha;
     if (r.fade < 1 && r.prev) { drawVariant(ctx, id, r.prev, m, p, t, r, flash); ctx.globalAlpha *= U.easeInOut ? U.easeInOut(r.fade) : r.fade; }
     drawVariant(ctx, id, r.v, m, p, t, r, flash);
+    if (p.state === 'attack' && p.mv) drawGag(ctx, id, p.mv, t);
     ctx.restore();
     return true;
   };
+
+  /** objeto comico que estica no golpe (cada heroi tem o seu). ext 0..1 */
+  function drawGag(ctx, id, mv, t) {
+    const D = G.D, i = mv.id; if (i !== 'jab1' && i !== 'jab2') return; const a = mv.t / mv.hit, r = U.clamp((mv.t - mv.hit) / (mv.dur - mv.hit), 0, 1), ext = a < 1 ? smooth(Math.max(0, a * 2 - 1)) : r < 0.3 ? 1 : 1 - smooth((r - 0.3) / 0.7); if (ext <= 0.03) return;
+    ctx.save(); ctx.translate(12 * ext, 0);
+    if (id === 'pekinhas' && i === 'jab2') { // luva de boxe na mola
+      const L = 26 + 78 * ext, y = -66; ctx.strokeStyle = D.INK; ctx.lineWidth = 8; ctx.lineJoin = 'round'; for (let k = 0; k < 2; k++) { ctx.beginPath(); ctx.moveTo(10, y); for (let j = 1; j < 9; j++) ctx.lineTo(10 + (L - 14) * j / 9, y + (j % 2 ? -9 : 9)); ctx.lineTo(L, y); ctx.stroke(); ctx.strokeStyle = '#c9d4e8'; ctx.lineWidth = 4; }
+      D.outlinedRoundRect(ctx, L - 6, y - 12, 12, 24, 4, '#fff', 3.5); D.outlinedEllipse(ctx, L + 20, y, 20, 18, '#ff334b', 4); D.outlinedEllipse(ctx, L + 14, y - 12, 10, 7, '#ff5964', 3, -0.3); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(L + 25, y - 8, 6, 3, 0.4, 0, 7); ctx.fill();
+    } else if (id === 'lucas' && i === 'jab2') { // varinha
+      const g = U.lerp(-1.5, 0.15, a < 1 ? a * a : 1); ctx.save(); ctx.translate(22, -84); ctx.rotate(g); D.limb(ctx, 0, 0, 62, 0, 5, '#fff', 3); D.outlinedStar(ctx, 72, 0, 19, 9, 5, '#ffd400', 3.5, t * 6); ctx.restore(); if (!mv.sp) { mv.sp = 1; } 
+    } else if (id === 'matheus' && i === 'jab2') { D.outlinedStar(ctx, 52, -112, 20 * ext, 9 * ext, 6, '#fff', 3, t * 5); }
+    ctx.restore();
+  }
 
   /* retrato: recorte quadrado do rosto da cabeca original */
   const PORT = {
     pekinhas: { key: 'pekinhas_head', cx: 156, cy: 100, span: 205 },
     lucas: { key: 'lucas_head', cx: 86, cy: 125, span: 200 },
-    sheila: { key: 'sheila_head', cx: 125, cy: 86, span: 175 },
+    sheila: { key: 'sheila_h', cx: 100, cy: 112, span: 200 },
     matheus: { key: 'matheus_head', cx: 76, cy: 86, span: 156 },
-    ana: { key: 'ana_head', cx: 140, cy: 175, span: 245 },
+    ana: { key: 'ana_h', cx: 158, cy: 190, span: 260 },
   };
   R.portrait = function (ctx, id, x, y, size, t) {
     const d = PORT[id], im = d && IMG(d.key); if (!im) return false;

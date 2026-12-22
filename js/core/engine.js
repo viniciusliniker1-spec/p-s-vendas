@@ -27,100 +27,89 @@
     remap75: (p, p0) => p <= p0 ? p / p0 * 0.75 : 0.75 + (p - p0) / (1 - p0) * 0.25,
   };
 
-  // ---------- Camera shake ----------
+  // ---------- Camera: tremor com direcao ----------
   G.Camera = {
-    t: 0, dur: 0.001, i: 0, ox: 0, oy: 0,
-    shake(i, s) { if (this.t <= 0 || i >= this.i * (this.t / this.dur)) { this.i = i; this.dur = s; this.t = s; } },
+    t: 0, dur: 0.001, i: 0, ox: 0, oy: 0, dx: 0, n: 0,
+    shake(i, s, dir) { if (G.Save && G.Save.data.noShake) return; if (this.t <= 0 || i >= this.i * (this.t / this.dur)) { this.i = i; this.dur = s; this.t = s; this.dx = dir || 0; this.n = 0; } },
     update(dt) {
-      if (this.t > 0) { this.t -= dt; const a = this.i * Math.max(0, this.t / this.dur); this.ox = (Math.random() * 2 - 1) * a; this.oy = (Math.random() * 2 - 1) * a; }
-      else { this.ox = this.oy = 0; this.i = 0; }
+      if (this.t > 0) {
+        this.t -= dt; this.n += dt * 60; const a = this.i * Math.pow(Math.max(0, this.t / this.dur), 1.4);
+        this.ox = this.dx ? Math.cos(this.n * 1.9) * a * this.dx : (Math.random() * 2 - 1) * a; this.oy = (Math.random() * 2 - 1) * a * (this.dx ? 0.35 : 1);
+      } else { this.ox = this.oy = 0; this.i = 0; }
     },
     reset() { this.t = 0; this.ox = this.oy = 0; this.i = 0; },
   };
 
+  /* G.View: recorte da cena (sempre 960x540 logicos) que cabe na tela. Em pe mostra ~500 de largura, bem maior;
+   * deitado usa a largura toda e corta o teto. z = zoom de impacto (punch) ou dramatico (focus). */
+  const V = G.View = {
+    x: 0, y: 0, w: 960, h: 540, k: 1, portrait: false, z: 1, fx: 480, fy: 380, fT: 0, fZ: 1,
+    punch(a, x, y) { if (this.fT > 0) return; this.z = Math.min(1.16, Math.max(this.z, 1 + a)); if (x != null) { this.fx = x; this.fy = y; } },
+    focus(z, dur, x, y) { this.fZ = z; this.fT = dur; this.tx = x; this.ty = y; },
+    reset() { this.z = 1; this.fT = 0; this.x = 0; },
+    update(dt) {
+      if (this.fT > 0) { this.fT -= dt; this.z += (this.fZ - this.z) * Math.min(1, dt * 9); this.fx += (this.tx - this.fx) * Math.min(1, dt * 12); this.fy += (this.ty - this.fy) * Math.min(1, dt * 12); }
+      else this.z += (1 - this.z) * Math.min(1, dt * 11);
+    },
+    follow(px, face, dt, snap) {
+      const tgt = U.clamp(px - this.w / 2 + face * this.w * 0.09, 0, G.W - this.w);
+      this.x = snap ? tgt : this.x + (tgt - this.x) * Math.min(1, dt * 5);
+    },
+  };
+
   const STEP = 1 / 60;
   const Engine = G.Engine = {
-    canvas: null, ctx: null, scene: null, sceneName: '', time: 0, scale: 1, dpr: 1,
-    pending: null, fade: 0, fadeDir: 0, FADE_OUT: 0.22, FADE_IN: 0.30, rotated: false,
-    isTouch: false,
+    canvas: null, ctx: null, scene: null, sceneName: '', time: 0, isTouch: false, active: false, q: 2,
     register(name, scene) { G.Scenes[name] = scene; scene.name = name; },
-    /** Troca de cena com wipe (saida rapida, entrada com pico em 75%). */
-    setScene(name, params, instant) {
-      if (this.pending) return;
-      if (instant || !this.scene) { this._switch(name, params); return; }
-      this.pending = { name, params }; this.fadeDir = 1; this.fade = 0;
-    },
-    _switch(name, params) {
-      const old = this.scene;
-      if (old && old.exit) old.exit();
-      const s = G.Scenes[name];
-      if (!s) { console.error('Cena inexistente', name); return; }
-      this.scene = s; this.sceneName = name;
-      if (G.Touch) G.Touch.show(!!s.usesTouch);
-      if (s.enter) s.enter(params || {});
-    },
+    /** cenas de canvas: so 'game'. Menus sao DOM (G.Screens). */
+    setScene(name, params) { G.Screens.go(name, params || {}); },
+    start(params) { const s = G.Scenes.game; if (this.scene && this.scene.exit) this.scene.exit(); this.scene = s; this.sceneName = 'game'; this.active = true; s.bg = null; this.resize(); s.enter(params); },
+    stop() { if (this.scene && this.scene.exit) this.scene.exit(); this.scene = null; this.active = false; },
     init() {
-      const c = this.canvas = document.getElementById('game');
-      this.ctx = c.getContext('2d');
-      this.isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || /[?&]touch=1/.test(location.search);
-      window.addEventListener('resize', () => this.resize());
-      window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 150));
+      const c = this.canvas = document.getElementById('game'); this.ctx = c.getContext('2d', { alpha: false });
+      this.isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+      const rs = () => this.resize(); window.addEventListener('resize', rs); window.addEventListener('orientationchange', () => setTimeout(rs, 180));
+      if (window.ResizeObserver) { const ro = new ResizeObserver(rs); ro.observe(document.documentElement); }
       document.addEventListener('visibilitychange', () => { if (document.hidden && this.scene && this.scene.pause) this.scene.pause(); });
-      this.resize();
-      let last = performance.now(), acc = 0;
-      const frame = (ts) => {
-        requestAnimationFrame(frame);
-        let dt = Math.min(0.1, (ts - last) / 1000); last = ts;
-        if (this.rotated) { if (this.scene && this.scene.pause) this.scene.pause(); return; }
-        acc += dt;
-        while (acc >= STEP) { this.step(STEP); acc -= STEP; }
-        this.render();
+      this.resize(); let last = performance.now(), acc = 0;
+      const frame = ts => {
+        requestAnimationFrame(frame); const dt = Math.min(0.1, Math.max(0, (ts - last) / 1000)); last = ts; if (this.manual) return;
+        // celular lento: baixa a resolucao em passos ate voltar a ficar fluido
+        if (this.scene && !G.Screens.open && dt < 0.09) { this.ema = (this.ema || 0.0167) * 0.97 + dt * 0.03; if (this.ema > 0.0235 && this.q > 1 && (this.qT = (this.qT || 0) + dt) > 1.2) { this.q -= 0.25; this.qT = 0; this.ema = 0.0167; this.resize(); } }
+        acc += dt; let n = 0; while (acc >= STEP && n < 5) { this.step(STEP); acc -= STEP; n++; } if (n === 5) acc = 0;
+        if (n) this.render();
       };
       requestAnimationFrame(frame);
     },
     resize() {
-      const vw = window.innerWidth, vh = window.innerHeight;
-      this.rotated = this.isTouch && vh > vw * 1.05;
-      const r = document.getElementById('rotate'); if (r) r.classList.toggle('hidden', !this.rotated);
-      const s = Math.min(vw / G.W, vh / G.H);
-      this.dpr = Math.min(2, window.devicePixelRatio || 1);
-      const cw = Math.floor(G.W * s), ch = Math.floor(G.H * s);
-      this.canvas.style.width = cw + 'px'; this.canvas.style.height = ch + 'px';
-      this.canvas.width = Math.floor(cw * this.dpr); this.canvas.height = Math.floor(ch * this.dpr);
-      this.scale = s;
-      if (G.Touch) G.Touch.layout();
+      const W = window.innerWidth, H = window.innerHeight, app = document.getElementById('app'), hud = document.getElementById('hud'); if (!W || !H) return;
+      const p = H > W * 1.02; V.portrait = p; app.classList.toggle('portrait', p); app.classList.toggle('landscape', !p); app.classList.toggle('touch', this.isTouch);
+      let cw, ch;
+      if (p) {
+        const avail = H - Math.max(56, hud.offsetHeight || 64), deck = this.isTouch ? U.clamp(H * 0.27, 186, 250) : 60;
+        const s = Math.max(W / 640, Math.min(W / 500, (avail - deck) / 540)); V.w = Math.min(G.W, W / s); V.h = Math.min(540, (avail - deck) / s); cw = W; ch = Math.round(V.h * s);
+      } else {
+        const a = W / H;
+        if (a >= 16 / 9) { V.w = 960; V.h = Math.max(436, 960 / a); } else { V.h = 540; V.w = Math.max(700, 540 * a); }
+        const s = Math.min(W / V.w, H / V.h); cw = Math.round(V.w * s); ch = Math.round(V.h * s);
+      }
+      V.y = 540 - V.h; const c = this.canvas, dpr = Math.min(this.q, window.devicePixelRatio || 1);
+      c.style.width = cw + 'px'; c.style.height = ch + 'px'; const nw = Math.round(cw * dpr), nh = Math.round(ch * dpr);
+      if (c.width !== nw || c.height !== nh) { c.width = nw; c.height = nh; }
+      V.k = c.width / V.w; if (this.scene && this.scene.bg && this.scene.player) this.render();
     },
     step(dt) {
-      this.time += dt;
-      G.Camera.update(dt);
-      if (this.fadeDir === 1) {
-        this.fade += dt / this.FADE_OUT;
-        if (this.fade >= 1) { this.fade = 1; const p = this.pending; this.pending = null; this._switch(p.name, p.params); this.fadeDir = -1; }
-      } else if (this.fadeDir === -1) {
-        this.fade -= dt / this.FADE_IN; if (this.fade <= 0) { this.fade = 0; this.fadeDir = 0; }
-      }
-      if (this.scene && this.scene.update && this.fadeDir !== 1) this.scene.update(dt);
-      if (G.Touch) G.Touch.update();
-      G.Input.endFrame();
+      this.time += dt; G.Camera.update(dt); V.update(dt);
+      if (this.scene) this.scene.update(dt);
+      if (G.Screens) G.Screens.tick(dt);
+      if (G.Touch) G.Touch.update(); G.Input.endFrame();
     },
     render() {
-      const ctx = this.ctx, k = this.canvas.width / G.W;
-      ctx.setTransform(k, 0, 0, k, 0, 0);
-      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-      ctx.clearRect(0, 0, G.W, G.H);
-      if (this.scene && this.scene.draw) this.scene.draw(ctx);
-      if (this.fade > 0) this.drawWipe(ctx);
-    },
-    /** Wipe diagonal: o avanco usa ease75 (chega a 92% em 75% do tempo). */
-    drawWipe(ctx) {
-      const p = this.fadeDir === 1 ? U.ease75(this.fade) : 1 - U.ease75(1 - this.fade);
-      const W = G.W, H = G.H, edge = 80, x = -edge + (W + edge * 2) * p;
-      ctx.save();
-      ctx.fillStyle = '#2a0a4a';
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(x, 0); ctx.lineTo(x - edge, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#ffd400';
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 26, 0); ctx.lineTo(x + 26 - edge, H); ctx.lineTo(x - edge, H); ctx.closePath(); ctx.fill();
-      ctx.restore();
+      if (!this.scene) return; const ctx = this.ctx, k = V.k;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#1d1536'; ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+      const z = V.z * (1 + G.Camera.i * 0.0016 * (G.Camera.t > 0 ? 1 : 0)), fx = U.clamp(V.fx, V.x, V.x + V.w), fy = U.clamp(V.fy, V.y, 540);
+      ctx.setTransform(k * z, 0, 0, k * z, (fx - V.x - fx * z) * k, (fy - V.y - fy * z) * k);
+      this.scene.draw(ctx);
     },
   };
 })();

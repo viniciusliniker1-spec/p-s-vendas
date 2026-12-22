@@ -22,12 +22,13 @@
     canBeHit() { return this.breakable && this.hp > 0; }
     hitPos() { return { x: this.x, y: this.y - this.h * 0.6 }; }
     takeHit(info, s) {
-      this.hp -= Math.max(1, info.damage); this.shakeT = 0.2; G.Anim.punch(this, 0.18);
+      this.hp -= Math.max(1, info.damage); this.shakeT = 0.2; G.Anim.punch(this, 0.18); if (info.heavy) this.hp -= 14;
       const hp = this.hitPos(); FX.burst(hp.x, hp.y, { n: 6, colors: ['#e9c88c', '#c98f4f'], speed: 160, life: 0.4, size: 5, shape: 'rect' });
       if (this.hp <= 0) { this.remove = true; this.broke(s); return { dealt: info.damage, killed: true }; }
       return { dealt: info.damage, killed: false };
     }
     broke(s) {
+      if (s.tipDone) s.tipDone('caixa');
       G.Audio.sfx('hit2'); FX.burst(this.x, this.y - 25, { n: 16, colors: ['#e9c88c', '#c98f4f', '#8a5a2a'], speed: 280, life: 0.7, size: 7, shape: 'rect' }); FX.pow(this.x, this.y - 50, 'CRASH!', 1.1);
       const d = this.drop === true ? G.Items.roll() : this.drop; if (d) s.spawnItem(d, this.x, this.y);
       s.addScore(20);

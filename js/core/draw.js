@@ -3,7 +3,7 @@
   const G = window.G = window.G || {};
   const D = G.D = {
     LW: 4, INK: '#140a1e',
-    FONT: '"Arial Black","Impact","Segoe UI",sans-serif',
+    FONT: '"Lilita One","Arial Black","Segoe UI",sans-serif',
 
     shade(hex, amt) { // amt -1..1 (clareia/escurece)
       let c = hex.replace('#', ''); if (c.length === 3) c = c.split('').map(x => x + x).join('');
@@ -67,7 +67,7 @@
       if (o.rot) ctx.rotate(o.rot);
       if (o.scale && o.scale !== 1) ctx.scale(o.scale, o.scale);
       if (o.alpha != null) ctx.globalAlpha *= o.alpha;
-      ctx.font = (o.italic ? 'italic ' : '') + '900 ' + size + 'px ' + D.FONT;
+      ctx.font = (o.italic ? 'italic ' : '') + '400 ' + size + 'px ' + D.FONT;
       ctx.textAlign = o.align || 'center'; ctx.textBaseline = o.baseline || 'middle';
       ctx.lineJoin = 'round'; ctx.miterLimit = 2;
       let sx = 1;
@@ -88,7 +88,7 @@
     /** Paragrafo com quebra; retorna a altura usada. */
     paragraph(ctx, str, x, y, maxW, lh, o = {}) {
       const size = o.size || 16;
-      ctx.save(); ctx.font = '700 ' + size + 'px ' + D.FONT; const lines = D.wrap(ctx, str, maxW); ctx.restore();
+      ctx.save(); ctx.font = '400 ' + size + 'px ' + D.FONT; const lines = D.wrap(ctx, str, maxW); ctx.restore();
       lines.forEach((l, i) => D.text(ctx, l, x, y + i * lh, Object.assign({ size, lw: 0, shadow: false, color: '#fff', align: 'left' }, o)));
       return lines.length * lh;
     },

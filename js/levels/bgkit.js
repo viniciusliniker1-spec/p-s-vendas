@@ -8,7 +8,7 @@
   const INK = D.INK;
 
   // ---------- camadas offscreen ----------
-  K.scale = () => Math.min(2, Math.max(1, G.Engine && G.Engine.canvas ? G.Engine.canvas.width / G.W : 1));
+  K.scale = () => Math.min(2, Math.max(1, G.View ? G.View.k : 1));
   K.layer = function (w, h, fn) {
     const k = K.scale(), cv = document.createElement('canvas'); cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k);
     const c = cv.getContext('2d'); c.scale(k, k); fn(c, w, h); return { cv, w, h };
@@ -166,7 +166,7 @@
   };
 
   // ---------- cartao de titulo da fase (curva 75%) ----------
-  K.titleCard = function (ctx, sc) {
+  K.titleCard = function (ctx, sc) { return;
     if (sc.state !== 'dialog' || !sc.dlg) return;
     if (sc._cardFor !== sc.dlg) { sc._cardFor = sc.dlg; sc._card0 = G.Engine.time; sc._cardOut = null; }
     const T = G.Engine.time - sc._card0; let out = 1;
@@ -187,7 +187,7 @@
 
   // ---------- dicas do tutorial (adaptam a toque x teclado) ----------
   K.pointer = function (ctx, x, y, ang, t) { const b = Math.sin(t * 8) * 6; ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.translate(b, 0); D.outlinedPoly(ctx, [[0, 0], [-26, -16], [-26, -6], [-48, -6], [-48, 6], [-26, 6], [-26, 16]], '#ffd400', 4); ctx.restore(); };
-  K.tutorial = function (ctx, sc) {
+  K.tutorial = function (ctx, sc) { return;
     const T = G.Engine.time, tc = G.Engine.isTouch, pl = sc.player;
     let tut = sc._tut; if (!tut || sc.time < tut.last) tut = sc._tut = { x0: pl.x, moved: false, att: false, dodge: 0, dodgeT: 0, spec: 0, specT: 0, last: 0, attT: 0, attDone: false };
     tut.last = sc.time;

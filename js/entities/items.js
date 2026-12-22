@@ -20,7 +20,7 @@
     update(dt, s) {
       this.t += dt; this.life -= dt; if (this.life <= 0) this.remove = true;
       if (this.z > 0 || this.vz > 0) { this.vz -= 1100 * dt; this.z += this.vz * dt; this.x += this.vx * dt; if (this.z <= 0) { this.z = 0; this.vz = this.vz < -150 ? -this.vz * 0.4 : 0; if (!this.vz) this.vx = 0; } }
-      const p = s.player; if (p.hp > 0 && Math.abs(p.x - this.x) < 34 && Math.abs(p.y - this.y) < 26 && p.z < 60) { this.def.apply(p, s); FX.burst(this.x, this.y - 20, { n: 8, colors: ['#fff', '#ffd400'], speed: 200, life: 0.4, shape: 'star', size: 5, gravity: 0 }); this.remove = true; }
+      const p = s.player; if (this.t > 0.5 && p.hp > 0) { const dx = p.x - this.x, dy = p.y - this.y, d = Math.hypot(dx, dy); if (d < 130 && d > 1) { this.x += dx / d * 330 * dt * (1 - d / 150); this.y += dy / d * 330 * dt * (1 - d / 150); } } if (p.hp > 0 && Math.abs(p.x - this.x) < 40 && Math.abs(p.y - this.y) < 32 && p.z < 60) { this.def.apply(p, s); FX.burst(this.x, this.y - 20, { n: 8, colors: ['#fff', '#ffd400'], speed: 200, life: 0.4, shape: 'star', size: 5, gravity: 0 }); this.remove = true; }
     }
     render(ctx, t) {
       if (this.life < 3 && Math.floor(this.life * 8) % 2) return;
